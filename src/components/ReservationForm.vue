@@ -100,9 +100,28 @@
                   v-model="formData.phone" 
                   type="tel" 
                   class="form-input"
-                  placeholder="请输入手机号码"
+                  :class="{ 'error': phoneError }"
+                  placeholder="请输入11位手机号码"
+                  maxlength="11"
+                  @input="validatePhone"
+                  @blur="validatePhone"
                   required
                 />
+                <div v-if="phoneError" class="error-message">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <line x1="12" y1="8" x2="12" y2="12"></line>
+                    <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                  </svg>
+                  {{ phoneError }}
+                </div>
+                <div v-else-if="formData.phone && isPhoneValid" class="success-message">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                    <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                  </svg>
+                  手机号码格式正确
+                </div>
               </div>
             </div>
 
@@ -248,6 +267,41 @@ import { stores, cities } from '@/data/stores'
 
 const isSubmitting = ref(false)
 const isSuccess = ref(false)
+const phoneError = ref('')
+const isPhoneValid = ref(false)
+
+const phoneRegex = /^1[3-9]\d{9}$/
+
+const validatePhone = () => {
+  const phone = formData.phone.trim()
+  
+  if (!phone) {
+    phoneError.value = ''
+    isPhoneValid.value = false
+    return
+  }
+  
+  if (phone.length !== 11) {
+    phoneError.value = `请输入11位手机号码（已输入${phone.length}位）`
+    isPhoneValid.value = false
+    return
+  }
+  
+  if (!/^\d+$/.test(phone)) {
+    phoneError.value = '手机号码只能包含数字'
+    isPhoneValid.value = false
+    return
+  }
+  
+  if (!phoneRegex.test(phone)) {
+    phoneError.value = '请输入正确的手机号码格式'
+    isPhoneValid.value = false
+    return
+  }
+  
+  phoneError.value = ''
+  isPhoneValid.value = true
+}
 
 const formData = reactive({
   name: '',
@@ -283,6 +337,36 @@ const tastingTypes = [
 const minDate = ref(new Date().toISOString().split('T')[0])
 
 const submitForm = async () => {
+  if (!formData.name.trim()) {
+    alert('请输入姓名')
+    return
+  }
+  
+  validatePhone()
+  if (!isPhoneValid.value) {
+    if (!formData.phone.trim()) {
+      alert('请输入手机号码')
+    } else if (phoneError.value) {
+      alert(phoneError.value)
+    }
+    return
+  }
+  
+  if (!formData.store) {
+    alert('请选择预约门店')
+    return
+  }
+  
+  if (!formData.date) {
+    alert('请选择预约日期')
+    return
+  }
+  
+  if (!formData.time) {
+    alert('请选择预约时间')
+    return
+  }
+  
   if (!formData.agreed) {
     alert('请先阅读并同意服务条款')
     return
@@ -307,6 +391,8 @@ const resetForm = () => {
   formData.guestCount = 1
   formData.notes = ''
   formData.agreed = false
+  phoneError.value = ''
+  isPhoneValid.value = false
   isSuccess.value = false
 }
 </script>
@@ -503,6 +589,47 @@ const resetForm = () => {
 .form-textarea {
   resize: vertical;
   min-height: 100px;
+}
+
+.form-input.error {
+  border-color: #ff6b6b;
+  background: rgba(255, 107, 107, 0.05);
+}
+
+.error-message {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+  padding: 0.5rem;
+  background: rgba(255, 107, 107, 0.1);
+  border: 1px solid rgba(255, 107, 107, 0.3);
+  color: #ff6b6b;
+  font-size: 0.85rem;
+
+  svg {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+  }
+}
+
+.success-message {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+  padding: 0.5rem;
+  background: rgba(50, 205, 50, 0.1);
+  border: 1px solid rgba(50, 205, 50, 0.3);
+  color: #32cd32;
+  font-size: 0.85rem;
+
+  svg {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+  }
 }
 
 .radio-group {

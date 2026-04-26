@@ -87,14 +87,26 @@
 
               <form class="login-form" v-if="activeTab === 'login'" @submit.prevent="handleLogin">
                 <div class="form-group">
-                  <label class="form-label">手机号码</label>
+                  <label class="form-label">手机号码 <span class="required">*</span></label>
                   <input 
                     v-model="loginForm.phone" 
                     type="tel" 
                     class="form-input"
-                    placeholder="请输入手机号码"
+                    :class="{ 'error': loginPhoneError }"
+                    placeholder="请输入11位手机号码"
+                    maxlength="11"
+                    @input="validateLoginPhone"
+                    @blur="validateLoginPhone"
                     required
                   />
+                  <div v-if="loginPhoneError" class="error-message">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <circle cx="12" cy="12" r="10"></circle>
+                      <line x1="12" y1="8" x2="12" y2="12"></line>
+                      <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                    </svg>
+                    {{ loginPhoneError }}
+                  </div>
                 </div>
                 <div class="form-group">
                   <label class="form-label">密码</label>
@@ -141,9 +153,21 @@
                     v-model="registerForm.phone" 
                     type="tel" 
                     class="form-input"
-                    placeholder="请输入手机号码"
+                    :class="{ 'error': registerPhoneError }"
+                    placeholder="请输入11位手机号码"
+                    maxlength="11"
+                    @input="validateRegisterPhone"
+                    @blur="validateRegisterPhone"
                     required
                   />
+                  <div v-if="registerPhoneError" class="error-message">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <circle cx="12" cy="12" r="10"></circle>
+                      <line x1="12" y1="8" x2="12" y2="12"></line>
+                      <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                    </svg>
+                    {{ registerPhoneError }}
+                  </div>
                 </div>
                 <div class="form-group">
                   <label class="form-label">验证码 <span class="required">*</span></label>
@@ -309,6 +333,62 @@ const isLoggedIn = ref(false)
 const activeTab = ref<'login' | 'register'>('login')
 const isSendingCode = ref(false)
 const codeCountdown = ref(0)
+const loginPhoneError = ref('')
+const registerPhoneError = ref('')
+
+const phoneRegex = /^1[3-9]\d{9}$/
+
+const validateLoginPhone = () => {
+  const phone = loginForm.phone.trim()
+  
+  if (!phone) {
+    loginPhoneError.value = ''
+    return
+  }
+  
+  if (phone.length !== 11) {
+    loginPhoneError.value = `请输入11位手机号码（已输入${phone.length}位）`
+    return
+  }
+  
+  if (!/^\d+$/.test(phone)) {
+    loginPhoneError.value = '手机号码只能包含数字'
+    return
+  }
+  
+  if (!phoneRegex.test(phone)) {
+    loginPhoneError.value = '请输入正确的手机号码格式'
+    return
+  }
+  
+  loginPhoneError.value = ''
+}
+
+const validateRegisterPhone = () => {
+  const phone = registerForm.phone.trim()
+  
+  if (!phone) {
+    registerPhoneError.value = ''
+    return
+  }
+  
+  if (phone.length !== 11) {
+    registerPhoneError.value = `请输入11位手机号码（已输入${phone.length}位）`
+    return
+  }
+  
+  if (!/^\d+$/.test(phone)) {
+    registerPhoneError.value = '手机号码只能包含数字'
+    return
+  }
+  
+  if (!phoneRegex.test(phone)) {
+    registerPhoneError.value = '请输入正确的手机号码格式'
+    return
+  }
+  
+  registerPhoneError.value = ''
+}
 
 const loginForm = reactive({
   phone: '',
@@ -375,20 +455,59 @@ const memberServices = [
 const codeBtnText = ref('获取验证码')
 
 const handleLogin = () => {
-  if (loginForm.phone && loginForm.password) {
-    isLoggedIn.value = true
+  validateLoginPhone()
+  
+  if (!loginForm.phone.trim()) {
+    alert('请输入手机号码')
+    return
   }
+  
+  if (loginPhoneError.value) {
+    alert(loginPhoneError.value)
+    return
+  }
+  
+  if (!loginForm.password) {
+    alert('请输入密码')
+    return
+  }
+  
+  isLoggedIn.value = true
 }
 
 const handleRegister = () => {
+  validateRegisterPhone()
+  
+  if (!registerForm.phone.trim()) {
+    alert('请输入手机号码')
+    return
+  }
+  
+  if (registerPhoneError.value) {
+    alert(registerPhoneError.value)
+    return
+  }
+  
+  if (!registerForm.code) {
+    alert('请输入验证码')
+    return
+  }
+  
+  if (!registerForm.password) {
+    alert('请设置密码')
+    return
+  }
+  
   if (registerForm.password !== registerForm.confirmPassword) {
     alert('两次输入的密码不一致')
     return
   }
+  
   if (!registerForm.agreed) {
     alert('请先阅读并同意服务协议')
     return
   }
+  
   isLoggedIn.value = true
 }
 
@@ -619,6 +738,29 @@ const sendCode = () => {
     outline: none;
     border-color: $gold;
     box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.1);
+  }
+
+  &.error {
+    border-color: #ff6b6b;
+    background: rgba(255, 107, 107, 0.05);
+  }
+}
+
+.error-message {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+  padding: 0.5rem;
+  background: rgba(255, 107, 107, 0.1);
+  border: 1px solid rgba(255, 107, 107, 0.3);
+  color: #ff6b6b;
+  font-size: 0.85rem;
+
+  svg {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
   }
 }
 
